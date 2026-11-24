@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-13",
+ "generated": "2026-11-24",
  "units": [
   {
    "unit": 1,
@@ -1057,8 +1057,8 @@
        "kind": "page",
        "title": "Daily motion",
        "file": "d/daily-motion-2-2a.html",
-       "hash": "0df6845998bd8609947de20327ca195cc178e6875be3f5ee702bf7e98dc62584",
-       "bytes": 4836808,
+       "hash": "33cdc74d816b1fff6861cd67fbad06d4db856069271807023c220d18354125b0",
+       "bytes": 4844045,
        "sections": [
         {
          "id": "daily-motion-at-a-glance",
@@ -1120,8 +1120,8 @@
        "kind": "page",
        "title": "Yearly motion",
        "file": "d/yearly-motion-2-2b.html",
-       "hash": "04651365f4630233629f98cdf88b157d00a5eb1a858065726e7ca7c277dd45d2",
-       "bytes": 3860298,
+       "hash": "0c2c3d4d43472ae113937e2830356759cb0958b077e536bbf2ae2f0fff64116d",
+       "bytes": 3880482,
        "sections": [
         {
          "id": "yearly-motion-at-a-glance",
