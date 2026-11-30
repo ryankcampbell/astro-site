@@ -2753,6 +2753,9 @@ canvas.hand { cursor:crosshair; touch-action:none; }
 @media(max-width:760px){ .sk-ends { margin:0; } .sk-night .val { min-width:0; } }
 #skO b.tr { color:#d9534f; } #skO b.ri { color:#2e9e57; } #skO b.se { color:#d98c1a; }
 body.night #skO b.tr { color:#ff8a8a; } body.night #skO b.ri { color:#7ce59a; } body.night #skO b.se { color:#ffb86b; }
+#ftp-sid [hidden] { display:none !important; }
+.si-con { display:inline-flex; align-items:center; gap:.3rem; font-size:.9rem; margin-left:.5rem; cursor:pointer; } .si-con input { width:1.05rem; height:1.05rem; }
+#siC.si-grab { cursor:grab; touch-action:none; } #siC.si-grab.drag { cursor:grabbing; }
 </style>
 <script>
 // shared bits for the two §2.2 pages
@@ -3433,10 +3436,14 @@ window.MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','D
 <div class="panel">
   <div class="panel-head"><div class="sec-label">Follow your nose</div><button class="popout-btn" onclick="popOut(this)">⛶ Present</button></div>
   <div class="pickrow" id="siPred"><span class="lab2">Predict: once your nose points back at the same far star, the Sun is…</span><button type="button" class="type-btn" data-a="notyet">not quite back</button><button type="button" class="type-btn" data-a="back">exactly back</button><button type="button" class="type-btn" data-a="past">already past</button></div>
+  <div class="pickrow" id="siMode"><span class="lab2">Show:</span><button type="button" class="type-btn active" data-m="day" aria-pressed="true">One day</button><button type="button" class="type-btn" data-m="year" aria-pressed="false">9 pm, through the year</button><label class="si-con" id="siConL" hidden><input type="checkbox" id="siCon" checked> Constellations</label></div>
   <div class="si-pair"><div><div class="si-cap">From above the North Pole</div><canvas id="siC"></canvas></div><div><div class="si-cap">From Portland, facing south</div><canvas id="siH"></canvas></div></div>
+  <div id="siDay">
   <div class="pickrow"><button type="button" class="type-btn" id="si0">Start: noon</button><button type="button" class="type-btn" id="si1">After 23h56m</button><button type="button" class="type-btn" id="si2">After 24h</button></div>
   <div class="ctrl"><label>time</label><input type="range" id="siS" min="0" max="1000" step="1" value="0"><span class="val" id="siV"></span></div>
-  <div class="pickrow" id="siN"><span class="lab2">Night by night, 9 pm:</span><button type="button" class="type-btn" id="siNb">‹ Back</button><button type="button" class="type-btn" id="siNn">Next night ›</button><span class="val" id="siNv"></span></div>
+  </div>
+  <div class="pickrow" id="siN" hidden><span class="lab2">Drag Earth, or go night by night:</span><button type="button" class="type-btn" id="siNb">‹ Back</button><button type="button" class="type-btn" id="siNn">Next night ›</button><button type="button" class="type-btn" id="siN0">↺ Nov 12</button></div>
+  <div class="fine" id="siNote" hidden>The half-circle on Earth is the sky above your horizon at 9 pm, east at one end and west at the other. The stars are far beyond this picture, so the dashed line to Betelgeuse keeps the same direction wherever Earth is.</div>
   <div class="readout" id="siO">Your nose points at the Sun: noon. It also points at a far star, straight behind the Sun.</div>
 </div>
 <div class="panel">
@@ -3576,68 +3583,147 @@ window.MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','D
   check1('m1',function(v){ return within(parseNum(v),12,.01); },'$\\frac{24\\ {\\rm h}}{2\\ {\\rm h/month}} = \\boxed{12\\ {\\rm months}}$, a year.','It has to gain a full 24 h, 2 h at a time.');
 
   // ===== 2 · solar vs sidereal =====
-  var EXA=26*D, si={p:0,ok:false,n:0}; var siEnd=2*Math.PI/(2*Math.PI-EXA);
-  // night stepper: Betelgeuse at 9 pm from Thu Nov 12, 4 min (1°) further west each night
-  var BET={ra:5.92,dec:7.41}, siLst0=(lstMid(11,12)+21)%24;
-  function siHA(n){ var h=((siLst0+(n-1)*4/60-BET.ra)%24+24)%24; if(h>12) h-=24; return h*15; }
-  function siDate(n){ var d=new Date(2026,10,12+n-1); return MON[d.getMonth()]+' '+d.getDate(); }
+  // Two pictures share the two canvases: 'day' (noon to noon, Earth's 1° drawn 26× too big) and 'year' (9 pm, Earth at its real place for the date).
+  var EXA=26*D, si={p:0,ok:false,mode:'day',d:315,con:true,dragged:false}; var siEnd=2*Math.PI/(2*Math.PI-EXA);
+  // the 9 pm picture. Class rule: Sept 21 at midnight is LST 0h, and each night is 4 min (1°) on. Counted from Nov 12, the night
+  // Betelgeuse is just up in the east at 9 pm. Seen from above the North Pole a star's direction is its RA, Earth's direction from the
+  // Sun is the RA on the meridian at midnight, and at 9 pm your nose points at RA = LST. Same way round as tile 4's orbit.
+  var BET={ra:5.92,dec:7.41}, SI_D0=315, SI_TH0=lstMid(11,12)*15, SI_ML=[31,28,31,30,31,30,31,31,30,31,30,31];
+  function siN(d){ var n=((d-SI_D0)%365+365)%365; return n>182?n-365:n; }                      // nights after Nov 12: −182 … 182
+  function siTh(d){ var n=siN(d),a=Math.abs(n); if(a>150) a=150+(a-150)*30/32.5; return SI_TH0+(n<0?-a:a); } // 1° a night; the 5° left over in a year is taken up on the far side (April to June)
+  function siLst(d){ return ((siTh(d)/15+21)%24+24)%24; }
+  function siHA(d){ var h=((siLst(d)-BET.ra)%24+24)%24; if(h>12) h-=24; return h*15; }
+  function siDate(d){ var n=((d%365)+365)%365,m=0; while(n>=SI_ML[m]){ n-=SI_ML[m]; m++; } return MON[m]+' '+(n+1); }
   function altaz(ha,dec){ var f=45.5*D,h=ha*D,d=dec*D,sa=Math.sin(f)*Math.sin(d)+Math.cos(f)*Math.cos(d)*Math.cos(h),az=Math.atan2(-Math.cos(d)*Math.sin(h),Math.sin(d)*Math.cos(f)-Math.cos(d)*Math.cos(h)*Math.sin(f))/D; return {alt:Math.asin(sa)/D,az:(az+360)%360}; }
   function wrap(a){ a=((a%360)+360)%360; return a>180?a-360:a; }
-  function siDraw(id,small){ var c=C(),W=600,H=430,cv=id?id:document.getElementById('siC'),x=RC.setup(cv,W,H),cx=W*.44,cy=H/2+10,R=150,p=si.p,nm=si.n>0,al=nm?(si.n-1)*D:EXA*p,dark=document.body.classList.contains('night');
+  var SI_F='px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  function tbox(x,s,X,Y,o){ x.save(); x.font=(o.weight||'')+' '+(o.size||12)+SI_F; var w=x.measureText(s).width; x.restore(); var x0=o.align==='center'?X-w/2:(o.align==='right'?X-w:X); return {x0:x0,x1:x0+w,y0:Y-(o.size||12),y1:Y+4}; }
+  function bhit(a,b){ return a.x0<b.x1&&b.x0<a.x1&&a.y0<b.y1&&b.y0<a.y1; }
+  // the far-away stars round the orbit: Orion's own figure, and the zodiac by name (the middle of each stretch of the Sun's path, as RA)
+  var ORI=SK.ceq.filter(function(k){ return k.id==='Ori'; })[0];
+  var ZNM=(function(){ var S=SK.sun.slice(1).map(function(r){ return {name:r[2],lon:r[3]}; }).sort(function(a,b){ return a.lon-b.lon; }), e=23.44*D, put={Taurus:60,Gemini:116}, inr={Scorpius:-21};
+    return S.map(function(r,i){ var span=((S[(i+1)%S.length].lon-r.lon)+360)%360, l=(r.lon+span/2)*D, a=((Math.atan2(Math.sin(l)*Math.cos(e),Math.cos(l))/D)+360)%360; return {name:r.name,a:put[r.name]||a,dr:inr[r.name]||0}; }); })();
+  var ZSKY=Object.keys(SK.zod).map(function(k){ var X=0,Y=0,Z=0; SK.zod[k].lines.forEach(function(sg){ sg.forEach(function(p){ var a=p[0]*15*D,d=p[1]*D; X+=Math.cos(d)*Math.cos(a); Y+=Math.cos(d)*Math.sin(a); Z+=Math.sin(d); }); }); return {name:SK.zod[k].name,ra:((Math.atan2(Y,X)/D/15)+24)%24,dec:Math.atan2(Z,Math.hypot(X,Y))/D}; });
+  function siDraw(){ var cv=document.getElementById('siC'); cv.classList.toggle('si-grab',si.mode==='year');
+    if(si.mode==='year'){ siYear(cv); document.getElementById('siV').textContent=''; siHorizon(0,0,0); return; }
+    var c=C(),W=600,H=430,x=RC.setup(cv,W,H),cx=W*.44,cy=H/2+10,R=150,p=si.p,al=EXA*p;
     x.fillStyle=c.space; x.fillRect(0,0,W,H); RC.stars(x,W,H,9,70);
     x.strokeStyle='rgba(255,255,255,.25)'; x.lineWidth=1; x.beginPath(); x.arc(cx,cy,R,0,7); x.stroke();
     RC.glowDot(x,cx,cy,22,'#ffd257',24); RC.text(x,'Sun',cx,cy+44,{align:'center',color:'#ffe6a6',weight:'600',size:16});
-    var ex=cx+R*Math.cos(al), ey=cy-R*Math.sin(al), sunA=Math.PI+al, noseA=nm?sunA+Math.PI*3/4:Math.PI+2*Math.PI*p;
-    // far-star direction: fixed (in the stepper, Betelgeuse's direction, from its 9 pm hour angle on night 1)
-    var stA=nm?Math.PI+Math.PI*3/4-siHA(1)*D:Math.PI, L=460, sx=ex+L*Math.cos(stA), sy=ey-L*Math.sin(stA);
+    var ex=cx+R*Math.cos(al), ey=cy-R*Math.sin(al), sunA=Math.PI+al, noseA=Math.PI+2*Math.PI*p;
+    // far-star direction: fixed
+    var stA=Math.PI, L=460, sx=ex+L*Math.cos(stA), sy=ey-L*Math.sin(stA);
     x.save(); x.strokeStyle='#8fb6ff'; x.setLineDash([6,5]); x.lineWidth=1.6; x.beginPath(); x.moveTo(ex,ey); x.lineTo(sx,sy); x.stroke(); x.restore();
-    if(nm){ var lx=ex+150*Math.cos(stA), ly=ey-150*Math.sin(stA); RC.text(x,'to Betelgeuse',lx-8,ly-6,{color:'#ffc7a8',size:16,weight:'600',align:'right'}); }
-    else { RC.text(x,'to the far star',78,ey-10,{color:'#bcd6ff',size:16,align:'center'}); RC.glowDot(x,20,ey,4,'#e8f0ff',8); }
+    RC.text(x,'to the far star',78,ey-10,{color:'#bcd6ff',size:16,align:'center'}); RC.glowDot(x,20,ey,4,'#e8f0ff',8);
     x.save(); x.strokeStyle='#ffd257'; x.setLineDash([2,4]); x.lineWidth=1.3; x.beginPath(); x.moveTo(ex,ey); x.lineTo(cx,cy); x.stroke(); x.restore();
     // Earth, night side away from the Sun
     var er=34; x.fillStyle='#2f6fb5'; x.beginPath(); x.arc(ex,ey,er,0,7); x.fill(); x.save(); x.fillStyle='rgba(0,0,0,.55)'; x.beginPath(); x.arc(ex,ey,er,-sunA+Math.PI/2,-sunA+Math.PI*1.5); x.closePath(); x.fill(); x.restore();
     RC.arrow(x,ex,ey,ex+(er+22)*Math.cos(noseA),ey-(er+22)*Math.sin(noseA),'#ff9c6b',3); RC.text(x,'nose',ex+(er+30)*Math.cos(noseA),ey-(er+30)*Math.sin(noseA)-12,{color:'#ffc7a8',size:16,align:'center',weight:'600'});
-    if(nm){ if(si.n>1){ x.strokeStyle='#ffd257'; x.lineWidth=2; x.beginPath(); x.arc(cx,cy,R+14,-al,0); x.stroke(); } RC.text(x,'Night '+si.n+': Earth has moved '+(si.n-1)+'°',W-14,24,{align:'right',color:'#ffe6a6',size:16}); }
-    else if(p>0.02){ x.strokeStyle='#ffd257'; x.lineWidth=2; x.beginPath(); x.arc(cx,cy,R+14,-al,0); x.stroke(); RC.text(x,'Earth moved (drawn bigger than 1°)',W-14,24,{align:'right',color:'#ffe6a6',size:16}); }
-    var t=p<=1?p*(23+56/60):23+56/60+(p-1)/(siEnd-1)*(4/60), H_=Math.floor(t+1e-9), M=Math.round((t-H_)*60); if(M===60){H_++;M=0;} document.getElementById('siV').textContent=nm?'':H_+'h'+(M<10?'0':'')+M+'m';
-    document.getElementById('siNv').textContent=nm?'Night '+si.n+' of 30 · '+siDate(si.n):'';
-    if(!id) siHorizon(t,H_,M); }
+    if(p>0.02){ x.strokeStyle='#ffd257'; x.lineWidth=2; x.beginPath(); x.arc(cx,cy,R+14,-al,0); x.stroke(); RC.text(x,'Earth moved (drawn bigger than 1°)',W-14,24,{align:'right',color:'#ffe6a6',size:16}); }
+    var t=p<=1?p*(23+56/60):23+56/60+(p-1)/(siEnd-1)*(4/60), H_=Math.floor(t+1e-9), M=Math.round((t-H_)*60); if(M===60){H_++;M=0;} document.getElementById('siV').textContent=H_+'h'+(M<10?'0':'')+M+'m';
+    si.geo=null;
+    siHorizon(t,H_,M); }
+  // 9 pm, through the year: Earth where it is on that date, Orion far away at the top, a half-circle for the sky above your horizon
+  function siYear(cv){ var c=C(),W=600,H=430,x=RC.setup(cv,W,H),cx=W/2,cy=H/2+18,R=76,er=21,DR=60,d=si.d,th=siTh(d)*D,ex=cx+R*Math.cos(th),ey=cy-R*Math.sin(th),lst=siLst(d),nA=lst*15*D,stA=BET.ra*15*D;
+    x.fillStyle=c.space; x.fillRect(0,0,W,H); RC.stars(x,W,H,9,60);
+    var ux=Math.cos(nA),uy=-Math.sin(nA),yx=ex+er*ux,yy=ey+er*uy, exx=-Math.sin(nA),eyy=-Math.cos(nA);   // (ux,uy): the way your nose points; (exx,eyy): toward your east
+    var bUp=altaz(siHA(d),BET.dec).alt>0, HALO='rgba(5,7,13,.8)';
+    x.strokeStyle='rgba(255,255,255,.25)'; x.lineWidth=1; x.beginPath(); x.arc(cx,cy,R,0,7); x.stroke();
+    // Orion, far away, in its true direction (RA): Betelgeuse straight along the dashed line from the Sun
+    var rB=188,bx=cx+rB*Math.cos(stA),by=cy-rB*Math.sin(stA),s=2.05, oxy=function(q){ return [bx-(q[0]-BET.ra)*15*Math.cos(q[1]*D)*s,by-(q[1]-BET.dec)*s]; };
+    x.save(); x.strokeStyle='rgba(143,182,255,.4)'; x.setLineDash([3,6]); x.lineWidth=1.2; x.beginPath(); x.moveTo(cx,cy); x.lineTo(cx+(rB-48)*Math.cos(stA),cy-(rB-48)*Math.sin(stA)); x.stroke(); x.restore();
+    x.save(); x.globalAlpha=bUp?1:.5; x.strokeStyle='rgba(126,200,255,.85)'; x.lineWidth=1.3; ORI.lines.forEach(function(l){ var a=oxy(l[0]),b=oxy(l[1]); x.beginPath(); x.moveTo(a[0],a[1]); x.lineTo(b[0],b[1]); x.stroke(); });
+    ORI.stars.forEach(function(q){ if(q[2]>3.9) return; var a=oxy(q); x.fillStyle='rgba(255,255,255,.9)'; x.beginPath(); x.arc(a[0],a[1],q[2]<2.3?2.2:1.4,0,7); x.fill(); });
+    RC.glowDot(x,bx,by,4.5,'#ff9c6b',12); x.restore(); RC.text(x,'Orion',bx+28,by-12,{color:bUp?'#bfe0ff':'rgba(191,224,255,.5)',size:16,weight:bUp?'700':'',halo:HALO});
+    // the zodiac, named round the edge; the ones above your horizon at 9 pm are bright
+    var ups=[]; if(si.con) ZNM.forEach(function(z){ var a=z.a*D,r=1/Math.sqrt(Math.pow(Math.cos(a)/262,2)+Math.pow(Math.sin(a)/190,2))+z.dr,k=ZSKY.filter(function(q){ return q.name===z.name; })[0],up=altaz((lst-k.ra)*15,k.dec).alt>0; if(up) ups.push(z.name);
+      RC.text(x,z.name,cx+r*Math.cos(a),cy-r*Math.sin(a)+5,{align:'center',size:15,weight:up?'700':'',color:up?'#eef3fb':'rgba(223,230,242,.4)',halo:HALO}); });
+    // the Sun and the Sun's direction
+    x.save(); x.strokeStyle='#ffd257'; x.setLineDash([2,4]); x.lineWidth=1.3; x.beginPath(); x.moveTo(ex,ey); x.lineTo(cx,cy); x.stroke(); x.restore();
+    RC.glowDot(x,cx,cy,15,'#ffd257',20); RC.text(x,'Sun',cx,cy+33,{align:'center',color:'#ffe6a6',weight:'600',size:15,halo:HALO});
+    // the sky above your horizon: a half-circle standing on the ground under your feet, east at one end and west at the other
+    x.save(); x.beginPath(); x.moveTo(yx,yy); x.arc(yx,yy,DR,-nA-Math.PI/2,-nA+Math.PI/2); x.closePath(); x.fillStyle='rgba(126,170,255,.22)'; x.fill(); x.restore();
+    // to Betelgeuse, from where you stand: the same direction as from the Sun. Below your horizon it runs into the ground (Earth is drawn over it)
+    var L=Math.max(DR+10,(yy-(by+50))/Math.sin(stA)), tx=yx+L*Math.cos(stA), ty=yy-L*Math.sin(stA);
+    x.save(); x.globalAlpha=bUp?1:.55; x.setLineDash([6,5]); RC.arrow(x,yx,yy,tx,ty,'#ffb48a',1.8); x.restore();
+    var sunA=th+Math.PI; x.fillStyle='#2f6fb5'; x.beginPath(); x.arc(ex,ey,er,0,7); x.fill(); x.save(); x.fillStyle='rgba(0,0,0,.55)'; x.beginPath(); x.arc(ex,ey,er,-sunA+Math.PI/2,-sunA+Math.PI*1.5); x.closePath(); x.fill(); x.restore();
+    x.save(); x.strokeStyle='#6f9a5f'; x.lineWidth=2.2; x.beginPath(); x.moveTo(yx+exx*DR,yy+eyy*DR); x.lineTo(yx-exx*DR,yy-eyy*DR); x.stroke(); x.restore();
+    RC.text(x,'E',yx+exx*(DR+11),yy+eyy*(DR+11)+6,{align:'center',color:'#cfe3c4',size:16,weight:'700',halo:HALO}); RC.text(x,'W',yx-exx*(DR+11),yy-eyy*(DR+11)+6,{align:'center',color:'#cfe3c4',size:16,weight:'700',halo:HALO});
+    RC.arrow(x,yx,yy,yx+30*ux,yy+30*uy,'#ff9c6b',3); x.fillStyle='#fff'; x.beginPath(); x.arc(yx,yy,3.4,0,7); x.fill();
+    // labels: 'to Betelgeuse' by its arrowhead, then 'nose' wherever it clears that
+    var side=tx>=cx?1:-1, bo={color:'#ffc7a8',size:15,weight:'600',align:side>0?'left':'right',halo:HALO}, bb=tbox(x,'to Betelgeuse',tx+side*9,ty+16,bo); RC.text(x,'to Betelgeuse',tx+side*9,ty+16,bo);
+    var no={color:'#ffc7a8',size:15,align:'center',weight:'600',halo:HALO}, nc=[[yx+47*ux,yy+47*uy+5],[yx+34*ux-side*30*Math.abs(uy),yy+34*uy+5+24*Math.abs(ux)],[yx+34*ux-side*36,yy+34*uy+5]], np=null;
+    nc.forEach(function(k){ if(!np&&!bhit(tbox(x,'nose',k[0],k[1],no),{x0:bb.x0-4,x1:bb.x1+4,y0:bb.y0-3,y1:bb.y1+3})&&Math.abs(k[0]-tx)>24) np=k; }); if(!np) np=nc[0]; RC.text(x,'nose',np[0],np[1],no);
+    RC.text(x,siDate(d)+', 9 pm',14,24,{color:'#e6ecf7',size:18,weight:'700',halo:HALO});
+    if(!si.dragged) RC.text(x,'drag Earth',W-14,24,{align:'right',color:'#ffe6a6',size:16,halo:HALO});
+    si.geo={cx:cx,cy:cy,R:R,ex:ex,ey:ey,th:siTh(d),nose:lst*15,star:BET.ra*15,bx:bx,by:by,tx:tx,ty:ty,yx:yx,yy:yy,up:ups,bUp:bUp}; }
   // Portland, facing south: E on the left, W on the right, the meridian down the middle
-  function siHorizon(t,H_,M){ var c=C(),W=600,H=430,x=RC.setup(document.getElementById('siH'),W,H),hy=H-64,px=function(az){ return 40+(az-90)/180*(W-80); },py=function(a){ return hy-a/62*(hy-34); },nm=si.n>0,p=si.p;
-    var starHA=nm?siHA(si.n):wrap(360*p), sunHA=nm?135:wrap((360-EXA/D)*p), dec=nm?BET.dec:0, sun=altaz(sunHA,0), up=!nm&&sun.alt>0;
+  function siHorizon(t,H_,M){ var c=C(),W=600,H=430,x=RC.setup(document.getElementById('siH'),W,H),hy=H-64,px=function(az){ return 40+(az-90)/180*(W-80); },py=function(a){ return hy-a/62*(hy-34); },nm=si.mode==='year',p=si.p;
+    var starHA=nm?siHA(si.d):wrap(360*p), sunHA=nm?135:wrap((360-EXA/D)*p), dec=nm?BET.dec:0, sun=altaz(sunHA,0), up=!nm&&sun.alt>0, lst=nm?siLst(si.d):0;
     var g=x.createLinearGradient(0,0,0,hy); if(up){ g.addColorStop(0,'#2f5f96'); g.addColorStop(1,'#9cc3e6'); } else { g.addColorStop(0,'#070b18'); g.addColorStop(1,'#1a2440'); } x.fillStyle=g; x.fillRect(0,0,W,hy);
-    if(!up) RC.stars(x,W,hy,13,60);
+    if(!up&&!nm) RC.stars(x,W,hy,13,60);
+    var last={starHA:starHA,sunHA:sunHA,starAlt:altaz(starHA,dec).alt,sunAlt:sun.alt,trail:0,figs:0,names:[],sunLab:null,starLab:null};
+    if(nm){ // the real stars at 9 pm on this date; every figure when Constellations is on, Orion's alone when it is off
+      var sp=function(q){ var a=altaz((lst-q[0])*15,q[1]); return (a.alt>-6&&a.alt<74&&a.az>62&&a.az<298)?[px(a.az),py(a.alt),a.alt]:null; };
+      x.save(); x.beginPath(); x.rect(0,0,W,hy); x.clip();
+      var figs=ORI.lines; if(si.con) Object.keys(SK.zod).forEach(function(k){ figs=figs.concat(SK.zod[k].lines); });
+      x.strokeStyle='rgba(126,200,255,.55)'; x.lineWidth=1.3; figs.forEach(function(l){ var a=sp(l[0]),b=sp(l[1]); if(!a||!b||Math.abs(a[0]-b[0])>150) return; x.beginPath(); x.moveTo(a[0],a[1]); x.lineTo(b[0],b[1]); x.stroke(); if(a[2]>0&&b[2]>0) last.figs++; });
+      SK.stars.forEach(function(q){ var a=sp(q); if(!a||a[2]<0) return; x.fillStyle='rgba(255,255,255,'+(q[2]<2.5?.95:.7)+')'; x.beginPath(); x.arc(a[0],a[1],RC.clamp(3.1-.55*q[2],.9,3.6),0,7); x.fill(); });
+      x.restore();
+      var bq=altaz(starHA,dec), bl=bq.alt>0?tbox(x,'Betelgeuse',px(bq.az)+(px(bq.az)>W-130?-10:10),py(bq.alt)-8,{size:18,weight:'700',align:px(bq.az)>W-130?'right':'left'}):null;
+      if(si.con) ZSKY.concat([{name:'Orion',ra:5.55,dec:-13}]).forEach(function(z){ var a=altaz((lst-z.ra)*15,z.dec); if(a.alt<5||a.alt>60||a.az<98||a.az>262) return; var o3={align:'center',size:14,color:'#9cc8f2',halo:'#070b18'},X=px(a.az),Y=py(a.alt)+5; if(bl&&bhit(tbox(x,z.name,X,Y,o3),bl)) Y+=26; RC.text(x,z.name,X,Y,o3); last.names.push(z.name); }); }
     x.fillStyle='#21361f'; x.fillRect(0,hy,W,H-hy); x.strokeStyle='#6f9a5f'; x.lineWidth=2; x.beginPath(); x.moveTo(0,hy); x.lineTo(W,hy); x.stroke();
     [['E',90],['SE',135],['S',180],['SW',225],['W',270]].forEach(function(k){ RC.text(x,k[0],px(k[1]),hy+20,{align:'center',color:'#cfe3c4',size:18,weight:'700'}); });
-    x.save(); x.strokeStyle='#ff7b7b'; x.setLineDash([6,5]); x.lineWidth=1.8; x.beginPath(); x.moveTo(px(180),hy); x.lineTo(px(180),20); x.stroke(); x.restore(); RC.text(x,'meridian',px(180)+6,32,{color:'#ffb0b0',size:16,weight:'700'});
-    // the path across the sky (δ = 0 for the Sun and far star; Betelgeuse's own path in the stepper)
+    x.save(); x.strokeStyle='#ff7b7b'; x.setLineDash([6,5]); x.lineWidth=1.8; x.beginPath(); x.moveTo(px(180),hy); x.lineTo(px(180),20); x.stroke(); x.restore(); RC.text(x,'meridian',px(180)+6,32,{color:'#ffb0b0',size:16,weight:'700',halo:nm?'#070b18':null});
+    // the path across the sky (δ = 0 for the Sun and far star; Betelgeuse's own path in the 9 pm picture)
     x.save(); x.strokeStyle=up?'rgba(255,255,255,.55)':'rgba(190,210,255,.45)'; x.setLineDash([2,5]); x.lineWidth=1.4; x.beginPath(); var on=false; for(var h=-120;h<=120;h+=2){ var q=altaz(h,dec); if(q.alt<0||q.az<88||q.az>272){ on=false; continue; } if(on) x.lineTo(px(q.az),py(q.alt)); else x.moveTo(px(q.az),py(q.alt)); on=true; } x.stroke(); x.restore();
-    var st=altaz(starHA,dec), notes=[], last={starHA:starHA,sunHA:sunHA,starAlt:st.alt,sunAlt:sun.alt,trail:0};
-    if(nm){ for(var k=1;k<si.n;k++){ var q=altaz(siHA(k),dec); if(q.alt>0){ x.fillStyle='rgba(255,156,107,'+(0.25+0.5*k/si.n)+')'; x.beginPath(); x.arc(px(q.az),py(q.alt),2.6,0,7); x.fill(); last.trail++; } }
-      if(st.alt>0){ RC.glowDot(x,px(st.az),py(st.alt),5,'#ff9c6b',14); RC.text(x,'Betelgeuse',px(st.az)+10,py(st.alt)-8,{color:'#ffc7a8',size:18,weight:'700',halo:'#070b18'}); } else notes.push('Betelgeuse: below the horizon');
-      if(si.n>1) RC.text(x,'dots: nights 1–'+(si.n-1)+', same clock time',W-12,H-10,{align:'right',color:'#cfe3c4',size:14});
-      RC.text(x,siDate(si.n)+', 9 pm',14,22,{color:'#e6ecf7',size:18,weight:'700'}); }
-    else {
-      if(sun.alt>0){ RC.glowDot(x,px(sun.az),py(sun.alt),16,'#ffd257',22); RC.text(x,'Sun',px(sun.az),py(sun.alt)+32,{align:'center',color:'#fff3c4',size:18,weight:'800',halo:'#2f5f96'}); } else notes.push('Sun: below the horizon');
-      if(st.alt>0){ var X=px(st.az),Y=py(st.alt); x.save(); x.strokeStyle='#e8f0ff'; x.lineWidth=2; x.beginPath(); x.arc(X,Y,6,0,7); x.stroke(); x.restore(); RC.text(x,up?'far star (lost in the daylight)':'far star',X,Y-14,{align:'center',color:'#ffffff',size:16,weight:'700',halo:up?'#2f5f96':'#070b18'}); } else notes.push('far star: below the horizon');
+    var st=altaz(starHA,dec), notes=[];
+    if(nm){ var n=siN(si.d); if(n>0&&n<=60) for(var k=0;k<n;k++){ var q2=altaz(siHA(SI_D0+k),dec); if(q2.alt>0){ x.fillStyle='rgba(255,156,107,'+(0.25+0.5*k/n)+')'; x.beginPath(); x.arc(px(q2.az),py(q2.alt),2.6,0,7); x.fill(); last.trail++; } }
+      if(st.alt>0){ RC.glowDot(x,px(st.az),py(st.alt),5,'#ff9c6b',14); RC.text(x,'Betelgeuse',px(st.az)+(px(st.az)>W-130?-10:10),py(st.alt)-8,{color:'#ffc7a8',size:18,weight:'700',halo:'#070b18',align:px(st.az)>W-130?'right':'left'}); } else notes.push('Betelgeuse: below the horizon');
+      if(last.trail) RC.text(x,'dots: the nights since Nov 12, same clock time',W-12,H-10,{align:'right',color:'#cfe3c4',size:14});
+      RC.text(x,siDate(si.d)+', 9 pm',14,22,{color:'#e6ecf7',size:18,weight:'700',halo:'#070b18'}); }
+    else { var SX=px(sun.az),SY=py(sun.alt),sunUp=sun.alt>0, disc=sunUp?{x0:SX-9,x1:SX+9,y0:SY-9,y1:SY+9}:null;
+      if(sunUp){ RC.glowDot(x,SX,SY,16,'#ffd257',22); var so={align:'center',color:'#fff3c4',size:18,weight:'800',halo:'#2f5f96'}; RC.text(x,'Sun',SX,SY+32,so); last.sunLab=tbox(x,'Sun',SX,SY+32,so); } else notes.push('Sun: below the horizon');
+      if(st.alt>0){ var X=px(st.az),Y=py(st.alt),s2=up?'far star (lost in the daylight)':'far star',base={color:'#ffffff',size:16,weight:'700',halo:up?'#2f5f96':'#070b18'},west=X>=SX;
+        x.save(); x.strokeStyle='#e8f0ff'; x.lineWidth=2; x.beginPath(); x.arc(X,Y,6,0,7); x.stroke(); x.restore();
+        // the label goes where it clears the Sun and its label and stays on the picture: above, else beside (away from the Sun), else below, else pulled in from the edge
+        var cand=[[X,Y-14,'center'],[X+(west?12:-12),Y+5,west?'left':'right'],[X,Y+26,'center'],[X+(west?-12:12),Y+5,west?'right':'left'],[W-8,Y-14,'right'],[8,Y-14,'left'],[W-8,Y+26,'right'],[8,Y+26,'left']],pick=null;
+        cand.forEach(function(k){ if(pick) return; var o2={align:k[2],size:16,weight:'700'},b=tbox(x,s2,k[0],k[1],o2); if(b.x0<4||b.x1>W-4) return; if(last.sunLab&&bhit(b,last.sunLab)) return; if(disc&&bhit(b,disc)) return; pick={k:k,b:b}; });
+        if(!pick) pick={k:cand[0],b:tbox(x,s2,cand[0][0],cand[0][1],{align:'center',size:16,weight:'700'})};
+        base.align=pick.k[2]; RC.text(x,s2,pick.k[0],pick.k[1],base); last.starLab=pick.b; } else notes.push('far star: below the horizon');
       RC.text(x,'Angles drawn 26× too big: really 1° = 4 min',W-12,H-10,{align:'right',color:'#cfe3c4',size:14}); }
-    notes.forEach(function(s,i){ RC.text(x,s,14,(nm?44:22)+i*18,{color:'#cfe3c4',size:16}); });
+    notes.forEach(function(s3,i){ RC.text(x,s3,14,(nm?44:22)+i*18,{color:'#cfe3c4',size:16,halo:nm?'#070b18':null}); });
     si.last=last; siCaption(t,H_,M); }
   function siCaption(t,H_,M){ var o=document.getElementById('siO'),p=si.p,T=H_+'h'+(M<10?'0':'')+M+'m';
-    if(si.n>0){ var n=si.n,dm=(n-1)*4,st=si.last; o.innerHTML='<b>Night '+n+', '+siDate(n)+', 9 pm:</b> '+(n===1?'Betelgeuse is just up in the east, '+Math.round(st.starAlt)+'° high. Step night by night at the same clock time.':'Betelgeuse is '+Math.round(st.starAlt)+'° high, '+dm+' min ('+(n-1)+'°) further west than on night 1. Each night it rises 4 min earlier'+(n===30?': about <b>2 h in a month</b>.':'.')); return; }
+    if(si.mode==='year'){ var n=siN(si.d),st=si.last,ha=st.starHA/15,a=Math.abs(ha),hh=Math.floor(a+1e-9),mm=Math.round((a-hh)*60); if(mm===60){ hh++; mm=0; }
+      var where=st.starAlt>0?'Betelgeuse is '+(a<2.5/60?'on the meridian':(hh?hh+' h ':'')+(mm?mm+' min ':'')+(ha<0?'east':'west')+' of the meridian')+', '+Math.round(st.starAlt)+'° high.':(ha<0?'Betelgeuse is still below the horizon: it rises later in the night.':'Betelgeuse has already set.');
+      var k=Math.abs(n),nights=k+(k===1?' night ':' nights ')+(n>0?'after':'before')+' Nov 12, it rises ',since=n===0?'It is just up in the east. Drag Earth round its orbit, or step night by night, at the same clock time.':(k<=45?nights+'4 × '+k+' = '+4*k+' min '+(n>0?'earlier':'later')+(n===30?': <b>2 h in a month</b>.':'.'):nights+'about '+(Math.round(k*4/60*2)/2)+' h '+(n>0?'earlier':'later')+' (4 min a night, 2 h a month).');
+      o.innerHTML='<b>'+siDate(si.d)+', 9 pm:</b> '+where+' '+since; return; }
     if(p<.004){ o.innerHTML='Your nose points at the Sun: noon. It also points at a far star, straight behind the Sun. Both are on the meridian.'; return; }
     if(Math.abs(p-1)<.004){ o.innerHTML=si.ok?'<b>23h56m:</b> your nose points at the same far star, one full spin: the star is back on the meridian. But the Earth has moved, so the Sun is not quite back on the meridian. It is still 1° (4 min) east. That is a <b>sidereal day</b>.':'<b>23h56m:</b> one full spin. The far star is back on the meridian. Where is the Sun? Make your prediction above.'; return; }
     if(p>=siEnd-.004){ o.innerHTML=si.ok?'<b>24h:</b> 4 more minutes of spin and the Sun is back on the meridian: noon. That is a <b>solar day</b>. The far star is now 1° (4 min) west of the meridian: it got there 4 minutes sooner.':'<b>24h:</b> the Sun is back on the meridian. Make your prediction above, then compare the far star.'; return; }
     if(p<1){ var deg=Math.round(360*p), up=si.last&&si.last.sunAlt>0; o.innerHTML='<b>'+T+':</b> Earth has turned '+deg+'° of one spin. '+(up?'Daytime in Portland.':'Night in Portland: the Sun is below the horizon.')+' Keep going until the far star is back on the meridian.'; return; }
     o.innerHTML='<b>'+T+':</b> the far star has passed the meridian. The Earth turns a little more to bring the Sun back to it.'; }
-  function siSet(p){ si.n=0; si.p=p; document.getElementById('siS').value=Math.round(p/siEnd*1000); siDraw(); }
-  document.getElementById('siS').oninput=function(){ var p=+this.value/1000*siEnd; if(Math.abs(p-1)<.012) p=1; if(p>siEnd-.004) p=siEnd; si.n=0; si.p=p; siDraw(); };
+  function siMode(m){ si.mode=m; document.querySelectorAll('#siMode [data-m]').forEach(function(b){ b.classList.toggle('active',b.dataset.m===m); b.setAttribute('aria-pressed',b.dataset.m===m); });
+    document.getElementById('siDay').hidden=m!=='day'; document.getElementById('siN').hidden=m!=='year'; document.getElementById('siConL').hidden=m!=='year'; document.getElementById('siNote').hidden=m!=='year'; siDraw(); }
+  function siSet(p){ si.p=p; document.getElementById('siS').value=Math.round(p/siEnd*1000); siMode('day'); }
+  document.getElementById('siS').oninput=function(){ var p=+this.value/1000*siEnd; if(Math.abs(p-1)<.012) p=1; if(p>siEnd-.004) p=siEnd; si.p=p; if(si.mode!=='day') siMode('day'); else siDraw(); };
   document.getElementById('si0').onclick=function(){ siSet(0); }; document.getElementById('si1').onclick=function(){ siSet(1); }; document.getElementById('si2').onclick=function(){ siSet(siEnd); };
-  document.getElementById('siNn').onclick=function(){ si.n=Math.min(30,si.n+1); siDraw(); };
-  document.getElementById('siNb').onclick=function(){ if(si.n>1){ si.n--; siDraw(); } };
+  document.querySelectorAll('#siMode [data-m]').forEach(function(b){ b.onclick=function(){ siMode(b.dataset.m); }; });
+  document.getElementById('siCon').onchange=function(){ si.con=this.checked; siDraw(); };
+  function siStep(k){ si.d=((si.d+k)%365+365)%365; if(si.mode!=='year') siMode('year'); else siDraw(); }
+  document.getElementById('siNn').onclick=function(){ siStep(1); }; document.getElementById('siNb').onclick=function(){ siStep(-1); }; document.getElementById('siN0').onclick=function(){ si.d=SI_D0; siStep(0); };
+  // drag Earth round its orbit (the 9 pm picture): the date follows, and the sky beside it
+  (function(){ var cv=document.getElementById('siC'),drag=false;
+    function pt(e){ var r=cv.getBoundingClientRect(),k=600/r.width; return [(e.clientX-r.left)*k,(e.clientY-r.top)*k]; }
+    function grab(q){ var g=si.geo; return !!g&&(Math.hypot(q[0]-g.ex,q[1]-g.ey)<40||Math.abs(Math.hypot(q[0]-g.cx,q[1]-g.cy)-g.R)<16); }
+    function day(q){ var g=si.geo,a=Math.atan2(-(q[1]-g.cy),q[0]-g.cx)/D,best=si.d,bd=1e9; for(var d=0;d<365;d++){ var e=Math.abs(wrap(siTh(d)-a)); if(e<bd){ bd=e; best=d; } } return best; }
+    cv.addEventListener('pointerdown',function(e){ if(si.mode!=='year') return; var q=pt(e); if(!grab(q)) return; drag=true; si.dragged=true; try{ cv.setPointerCapture(e.pointerId); }catch(_){ } cv.classList.add('drag'); si.d=day(q); siDraw(); e.preventDefault(); });
+    cv.addEventListener('pointermove',function(e){ if(!drag) return; si.d=day(pt(e)); siDraw(); });
+    ['pointerup','pointercancel'].forEach(function(ev){ cv.addEventListener(ev,function(){ drag=false; cv.classList.remove('drag'); }); }); })();
   document.querySelectorAll('#siPred [data-a]').forEach(function(b){ b.onclick=function(){ if(si.ok) return; si.ok=true; var r=b.dataset.a==='notyet'; b.classList.add(r?'ok':'no'); if(!r) document.querySelector('#siPred [data-a=notyet]').classList.add('ok'); siSet(1); }; });
   document.addEventListener('DOMContentLoaded',function(){ RC.register(function(){ siDraw(); }); });
-  window.si22=si; window.si22End=siEnd;
+  window.si22=si; window.si22End=siEnd; window.si22Th=siTh; window.si22Day=function(d){ si.d=d; siStep(0); };
   check1('m2',function(v){ return within(parseNum(v),4,.05); },'8 minutes in 2 nights: $\\frac{8}{2} = \\boxed{4\\ {\\rm min\\ per\\ night}}$','How many minutes earlier, and over how many nights?');
 
   // ===== 3 · LST wheel =====

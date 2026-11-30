@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-24",
+ "generated": "2026-11-30",
  "units": [
   {
    "unit": 1,
@@ -1120,8 +1120,8 @@
        "kind": "page",
        "title": "Yearly motion",
        "file": "d/yearly-motion-2-2b.html",
-       "hash": "0c2c3d4d43472ae113937e2830356759cb0958b077e536bbf2ae2f0fff64116d",
-       "bytes": 3880482,
+       "hash": "d6dbe536e9a2bd97c198f0adc9c05ec5800fc6671ea9c022c5d75729bda4f935",
+       "bytes": 3893499,
        "sections": [
         {
          "id": "yearly-motion-at-a-glance",
