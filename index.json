@@ -1320,8 +1320,8 @@
        "kind": "page",
        "title": "Mars: six things",
        "file": "d/mars-features.html",
-       "hash": "f6e7df09dc5a42b7fa2fb1afa95cc7e58dc541ea329fe2f0a3d5e0864cfec621",
-       "bytes": 10333239,
+       "hash": "c2d162739cc37f3255d7757f82f13a403ce91f56b206676c771dc9bb0578438a",
+       "bytes": 10426784,
        "sections": [
         {
          "id": "mars-at-a-glance",
@@ -1435,8 +1435,8 @@
        "kind": "page",
        "title": "Mars: six things",
        "file": "d/mars-features.html",
-       "hash": "f6e7df09dc5a42b7fa2fb1afa95cc7e58dc541ea329fe2f0a3d5e0864cfec621",
-       "bytes": 10333239,
+       "hash": "c2d162739cc37f3255d7757f82f13a403ce91f56b206676c771dc9bb0578438a",
+       "bytes": 10426784,
        "sections": [
         {
          "id": "mars-at-a-glance",
@@ -1451,6 +1451,14 @@
          "text": "Name that place"
         }
        ]
+      },
+      {
+       "id": "hw-3-0",
+       "kind": "hw",
+       "title": "HW 3.0",
+       "file": "p/hw-3-0.pdf",
+       "hash": "754b72fb8d7da4e39a2950bdc60e82dda6461075d46debbb6cd4566d3e1992f2",
+       "bytes": 408678
       }
      ]
     },
@@ -1473,6 +1481,14 @@
       "3.1a"
      ],
      "items": [
+      {
+       "id": "hw-3-1a",
+       "kind": "hw",
+       "title": "HW 3.1a",
+       "file": "p/hw-3-1a.pdf",
+       "hash": "4db8909de36ceb8982c5e739d1d9ccc6374bab3a5965099a73e5ca34d4c7048e",
+       "bytes": 175487
+      },
       {
        "id": "retrograde-3-1a",
        "kind": "page",
@@ -1515,7 +1531,30 @@
      "keys": [
       "3.1b"
      ],
-     "items": []
+     "items": [
+      {
+       "id": "conjunctions-3-1b",
+       "kind": "page",
+       "title": "Conjunctions and the synodic period",
+       "file": "d/conjunctions-3-1b.html",
+       "hash": "e2a59b52b4bc07360e4ce292d9a33ad215028b4e53b9b7f2f5dd26717c8912ee",
+       "bytes": 3864551,
+       "sections": [
+        {
+         "id": "at-a-glance",
+         "text": "At a glance"
+        },
+        {
+         "id": "where-the-planets-are",
+         "text": "Where the planets are"
+        },
+        {
+         "id": "name-this-winters-planets",
+         "text": "Name this winter’s planets"
+        }
+       ]
+      }
+     ]
     },
     {
      "n": 42,
@@ -1535,7 +1574,16 @@
      "keys": [
       "3.1c"
      ],
-     "items": []
+     "items": [
+      {
+       "id": "hw-3-1c",
+       "kind": "hw",
+       "title": "HW 3.1c",
+       "file": "p/hw-3-1c.pdf",
+       "hash": "4a982b03ad2e45e7b31760e5118d6ead1e01f3fe3f20151b59dd7e39280f612e",
+       "bytes": 302667
+      }
+     ]
     },
     {
      "n": 43,
@@ -1575,7 +1623,16 @@
      "keys": [
       "3.4a"
      ],
-     "items": []
+     "items": [
+      {
+       "id": "hw-3-4a",
+       "kind": "hw",
+       "title": "HW 3.4a",
+       "file": "p/hw-3-4a.pdf",
+       "hash": "4e48449ccd7b96bf29b9b2e050aa438329458250662702650abe33f69ec6a4d1",
+       "bytes": 140292
+      }
+     ]
     },
     {
      "n": 45,
@@ -1595,7 +1652,16 @@
      "keys": [
       "3.5a"
      ],
-     "items": []
+     "items": [
+      {
+       "id": "hw-3-5a",
+       "kind": "hw",
+       "title": "HW 3.5a",
+       "file": "p/hw-3-5a.pdf",
+       "hash": "14d4522ff0cd1c7c20cf748bdb40572f22e8677cad571dc7e4abc73fd24b18d8",
+       "bytes": 146109
+      }
+     ]
     },
     {
      "n": 46,
@@ -1705,7 +1771,16 @@
      "keys": [
       "3.6a"
      ],
-     "items": []
+     "items": [
+      {
+       "id": "hw-3-6a",
+       "kind": "hw",
+       "title": "HW 3.6a",
+       "file": "p/hw-3-6a.pdf",
+       "hash": "13ad2d78e08f20e3947e64981bf70c2ddae8bdc3f4e919e4a123dd5852000f3c",
+       "bytes": 337530
+      }
+     ]
     },
     {
      "n": 50,
@@ -1866,8 +1941,8 @@
      "kind": "page",
      "title": "Mars: six things",
      "file": "d/mars-features.html",
-     "hash": "f6e7df09dc5a42b7fa2fb1afa95cc7e58dc541ea329fe2f0a3d5e0864cfec621",
-     "bytes": 10333239,
+     "hash": "c2d162739cc37f3255d7757f82f13a403ce91f56b206676c771dc9bb0578438a",
+     "bytes": 10426784,
      "sections": [
       {
        "id": "mars-at-a-glance",
